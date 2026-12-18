@@ -96,6 +96,10 @@ function resolveOpenAICompletionsModelMaxTokens(model: OpenAIModeModel): number 
 
 const OPENAI_COMPLETIONS_INPUT_TOKEN_SAFETY_MARGIN = 1.25;
 const OPENAI_COMPLETIONS_IMAGE_CHAR_ESTIMATE = 8_000;
+// `input_audio` carries base64 either way, so its char count says nothing about prompt
+// tokens (~30 tokens per second of audio). Charge a fixed budget instead of letting the
+// payload's encoded size push the clamp past the context window.
+const OPENAI_COMPLETIONS_AUDIO_CHAR_ESTIMATE = 12_000;
 const MIN_USEFUL_OUTPUT_TOKENS = 16;
 
 function estimateJsonChars(value: unknown, fallback: number): number {
@@ -163,6 +167,10 @@ function estimateOpenAICompletionsContentChars(value: unknown): number {
     const record = block as Record<string, unknown>;
     if (record.type === "image_url" || record.type === "input_image") {
       adjustedChars += OPENAI_COMPLETIONS_IMAGE_CHAR_ESTIMATE;
+      continue;
+    }
+    if (record.type === "input_audio") {
+      adjustedChars += OPENAI_COMPLETIONS_AUDIO_CHAR_ESTIMATE;
       continue;
     }
     const text = record.text;

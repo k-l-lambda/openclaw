@@ -36,6 +36,26 @@ type ChatCompletionContentPartVideo = {
   video_url: { url: string };
 };
 
+/** `input_audio` part; the proxy accepts only base64 wav/mp3 on chat/completions. */
+type ChatCompletionContentPartAudio = {
+  type: "input_audio";
+  input_audio: { data: string; format: "wav" | "mp3" };
+};
+
+/** Maps an audio block to an input_audio part, or null when the container is unsupported. */
+export function audioInputContentPart(block: {
+  mimeType: string;
+  data: string;
+}): ChatCompletionContentPartAudio | null {
+  const mime = block.mimeType.toLowerCase();
+  const format = mime.includes("wav")
+    ? "wav"
+    : mime.includes("mpeg") || mime.includes("mp3")
+      ? "mp3"
+      : null;
+  return format ? { type: "input_audio", input_audio: { data: block.data, format } } : null;
+}
+
 /** Whether replayed messages require a tools marker for proxy compatibility. */
 export function hasToolCallHistory(messages: Context["messages"]): boolean {
   return messages.some(
@@ -130,25 +150,43 @@ export function convertMessages(
           content: sanitizeSurrogates(msg.content),
         };
       } else {
-        const content: Array<ChatCompletionContentPart | ChatCompletionContentPartVideo> =
-          msg.content.map((item) => {
-            if (item.type === "text") {
-              return {
+        const content = msg.content.flatMap<
+          | ChatCompletionContentPart
+          | ChatCompletionContentPartVideo
+          | ChatCompletionContentPartAudio
+        >((item) => {
+          if (item.type === "text") {
+            return [
+              {
                 type: "text",
                 text: sanitizeSurrogates(item.text),
-              } satisfies ChatCompletionContentPartText;
-            }
-            if (item.type === "video") {
-              return {
+              } satisfies ChatCompletionContentPartText,
+            ];
+          }
+          if (item.type === "video") {
+            return [
+              {
                 type: "video_url",
                 video_url: { url: `data:${item.mimeType};base64,${item.data}` },
-              } satisfies ChatCompletionContentPartVideo;
+              } satisfies ChatCompletionContentPartVideo,
+            ];
+          }
+          if (item.type === "audio") {
+            const audio = audioInputContentPart(item);
+            if (process.env.OPENCLAW_AUDIO_DEBUG) {
+              process.stderr.write(
+                `[audio-debug] builder audio-part=${audio ? "sent" : "dropped"}\n`,
+              );
             }
-            return {
+            return audio ? [audio] : [];
+          }
+          return [
+            {
               type: "image_url",
               image_url: { url: `data:${item.mimeType};base64,${item.data}` },
-            } satisfies ChatCompletionContentPartImage;
-          });
+            } satisfies ChatCompletionContentPartImage,
+          ];
+        });
         if (content.length === 0) {
           continue;
         }

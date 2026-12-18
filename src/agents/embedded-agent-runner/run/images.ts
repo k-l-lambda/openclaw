@@ -1,12 +1,13 @@
 import path from "node:path";
 import { assertNoWindowsNetworkPath, safeFileURLToPath } from "@openclaw/fs-safe/advanced";
-import { MAX_VIDEO_BYTES } from "@openclaw/media-core/constants";
+import { MAX_AUDIO_BYTES, MAX_VIDEO_BYTES } from "@openclaw/media-core/constants";
 import { normalizeMimeType } from "@openclaw/media-core/mime";
 import { asNonArrayRecord } from "@openclaw/normalization-core/record-coerce";
 import { normalizeLowercaseStringOrEmpty } from "@openclaw/normalization-core/string-coerce";
 import type {
   ModelInputContent,
   ProviderContext,
+  ProviderMessage,
 } from "../../../../packages/ai/src/provider-types.js";
 import { formatErrorMessage } from "../../../infra/errors.js";
 import type { Context, ImageContent, TextContent } from "../../../llm/types.js";
@@ -37,6 +38,7 @@ import type { SandboxFsBridge } from "../../sandbox/fs-bridge.js";
 import { sanitizeImageBlocks } from "../../tool-images.js";
 import { getAgentWorkspaceAccess } from "../../workspace-access.js";
 import { log } from "../logger.js";
+import { attachPromptAudioBlocks } from "./audio-input.js";
 import {
   mediaFactToImageRef,
   isOpenClawCliImageCachePath,
@@ -621,15 +623,40 @@ export async function hydratePromptMediaMessages(
 export async function materializeProviderContext(
   params: Omit<PromptMediaOptions, "provider" | "model" | "maxBytes" | "maxDimensionPx"> & {
     context: Context;
+    /** Modalities the resolved model accepts; defaults to text+image. */
+    inputModalities?: readonly string[];
   },
 ): Promise<ProviderContext> {
+  const modalities = params.inputModalities ?? ["text", "image"];
   const messages = await materializePromptMediaMessages(params.context.messages as AgentMessage[], {
     ...params,
-    model: { input: ["text", "image"] },
+    model: { input: [...modalities] },
     provider: true,
   });
   params.signal?.throwIfAborted();
-  return messages === params.context.messages
+  // Audio references stay out of canonical history: they are re-encoded for this
+  // provider call only, so nothing audio-shaped is ever persisted.
+  const withAudio = modalities.includes("audio")
+    ? await attachPromptAudioBlocks(messages as unknown as ProviderMessage[], {
+        workspaceDir: params.workspaceDir,
+        agentWorkspaceDir: params.agentWorkspaceDir,
+        workspaceOnly: params.workspaceOnly,
+        maxBytes: MAX_AUDIO_BYTES,
+      })
+    : messages;
+  if (process.env.OPENCLAW_AUDIO_DEBUG) {
+    const blocks = (withAudio as unknown as ProviderMessage[]).reduce(
+      (count, message) =>
+        count +
+        (message.role === "user" && Array.isArray(message.content)
+          ? message.content.filter((part) => part.type === "audio").length
+          : 0),
+      0,
+    );
+    process.stderr.write(`[audio-debug] modalities=${modalities.join(",")} attached=${blocks}\n`);
+  }
+  const finalMessages = withAudio as unknown as AgentMessage[];
+  return finalMessages === params.context.messages && messages === params.context.messages
     ? (params.context as ProviderContext)
-    : ({ ...params.context, messages } as ProviderContext);
+    : ({ ...params.context, messages: finalMessages } as ProviderContext);
 }

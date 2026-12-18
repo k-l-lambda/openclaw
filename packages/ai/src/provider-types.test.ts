@@ -21,13 +21,14 @@ import {
   type ProviderModel,
   type ProviderStreamFunction,
   type ProviderUserMessage,
+  type AudioContent,
   type VideoContent,
 } from "./provider-types.js";
 
 describe("provider call types", () => {
   it("keeps video at the provider boundary without widening canonical contracts", () => {
     expectTypeOf<VideoContent>().toEqualTypeOf<Omit<ImageContent, "type"> & { type: "video" }>();
-    expectTypeOf<MediaContent>().toEqualTypeOf<ImageContent | VideoContent>();
+    expectTypeOf<MediaContent>().toEqualTypeOf<ImageContent | VideoContent | AudioContent>();
     expectTypeOf<ModelInputContent>().toEqualTypeOf<TextContent | MediaContent>();
     expectTypeOf<ProviderUserMessage["content"]>().toEqualTypeOf<string | ModelInputContent[]>();
     expectTypeOf<ProviderMessage>().toEqualTypeOf<

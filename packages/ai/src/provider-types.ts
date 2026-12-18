@@ -4,7 +4,9 @@ export type * from "./types.js";
 export const PROVIDER_CONTEXT_HANDOFF: unique symbol = Symbol("providerContextHandoff");
 
 export type VideoContent = Omit<Llm.ImageContent, "type"> & { type: "video" };
-export type MediaContent = Llm.ImageContent | VideoContent;
+/** Audio travels only at the provider boundary; canonical LLM contracts stay image-only. */
+export type AudioContent = Omit<Llm.ImageContent, "type"> & { type: "audio" };
+export type MediaContent = Llm.ImageContent | VideoContent | AudioContent;
 export type ModelInputContent = Llm.TextContent | MediaContent;
 export type ProviderUserMessage = Omit<Llm.UserMessage, "content"> & {
   content: string | ModelInputContent[];

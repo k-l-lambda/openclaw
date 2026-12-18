@@ -1,5 +1,7 @@
 import path from "node:path";
+import { MAX_AUDIO_BYTES } from "@openclaw/media-core/constants";
 import { asNonArrayRecord } from "@openclaw/normalization-core/record-coerce";
+import type { ProviderMessage } from "../../../../packages/ai/src/provider-types.js";
 import { buildInboundMediaNoteProjection } from "../../../auto-reply/media-note.js";
 import {
   readPersistedMediaFacts,
@@ -13,6 +15,7 @@ import {
 import { buildLateMediaAttachedProjection } from "../../../sessions/user-turn-transcript.js";
 import type { AgentMessage } from "../../runtime/index.js";
 import { hasNonBlankUserText } from "./attempt-history.js";
+import { attachPromptAudioBlocks } from "./audio-input.js";
 import { hydratePromptMediaMessages } from "./images.js";
 
 /** Replacement text for old image blocks that were already available to the model. */
@@ -296,8 +299,31 @@ export function installHistoryImagePruneContextTransform(
     const hydratedInput = mediaOptions
       ? await hydratePromptMediaMessages(prunedInput, mediaOptions)
       : prunedInput;
+    // Audio never enters canonical history: it is re-encoded here for this model call only,
+    // which is what makes a referenced file audible on every turn it stays in the window.
+    const withAudio = mediaOptions?.model?.input?.includes("audio")
+      ? ((await attachPromptAudioBlocks(hydratedInput as unknown as ProviderMessage[], {
+          workspaceDir: mediaOptions.workspaceDir,
+          agentWorkspaceDir: mediaOptions.agentWorkspaceDir,
+          workspaceOnly: mediaOptions.workspaceOnly,
+          maxBytes: MAX_AUDIO_BYTES,
+        })) as unknown as AgentMessage[])
+      : hydratedInput;
+    if (process.env.OPENCLAW_AUDIO_DEBUG) {
+      const audioCount = (withAudio as unknown as Array<{ content?: unknown }>).reduce(
+        (count, message) =>
+          count +
+          (Array.isArray(message.content)
+            ? message.content.filter((part: { type?: string }) => part?.type === "audio").length
+            : 0),
+        0,
+      );
+      process.stderr.write(
+        `[audio-debug] transform modalities=${(mediaOptions?.model?.input ?? []).join(",")} messages=${messages.length} attached=${audioCount}\n`,
+      );
+    }
     const transformed = originalTransformContext
-      ? await originalTransformContext.call(agent, hydratedInput, signal)
+      ? await originalTransformContext.call(agent, withAudio, signal)
       : hydratedInput;
     const result = prune(transformed);
     onPruned?.(pruned);

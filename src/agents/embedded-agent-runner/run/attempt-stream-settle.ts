@@ -453,6 +453,7 @@ export async function prepareEmbeddedAttemptTransport(input: {
           const prepared = await materializeProviderContext({
             ...provider,
             context,
+            inputModalities: attempt.model.input,
             workspaceDir: input.workspaceDir,
             agentWorkspaceDir: attempt.workspaceDir,
             workspaceOnly: input.workspaceOnly,

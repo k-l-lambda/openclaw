@@ -95,10 +95,13 @@ export function resolveProviderModelInput(params: {
   modelName?: string;
   input?: unknown;
   fallbackInput?: unknown;
-}): Array<"text" | "image"> {
+}): Array<"text" | "image" | "audio"> {
   const resolvedInput = Array.isArray(params.input) ? params.input : params.fallbackInput;
   const normalizedInput = Array.isArray(resolvedInput)
-    ? resolvedInput.filter((item): item is "text" | "image" => item === "text" || item === "image")
+    ? resolvedInput.filter(
+        (item): item is "text" | "image" | "audio" =>
+          item === "text" || item === "image" || item === "audio",
+      )
     : [];
   if (
     normalizedInput.length > 0 &&
@@ -187,12 +190,15 @@ export function completeInlineProviderModel(
     api: model.api ?? providerConfig.api ?? "openai-responses",
     baseUrl: model.baseUrl ?? "",
     reasoning: model.reasoning ?? false,
+    // Canonical Model.input stays text|image; audio rides the provider boundary the
+    // same way video does, so the runtime value is widened here without touching
+    // the shared contract.
     input: resolveProviderModelInput({
       provider: model.provider,
       modelId: model.id,
       modelName: model.name,
       input: model.input,
-    }),
+    }) as unknown as ProviderRuntimeModel["input"],
     cost: model.cost ?? normalizeResolvedPricing({}),
     contextWindow: model.contextWindow ?? DEFAULT_CONTEXT_TOKENS,
     contextTokens: model.contextTokens,

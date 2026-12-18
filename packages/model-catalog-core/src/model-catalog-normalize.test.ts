@@ -136,7 +136,9 @@ describe("model catalog normalization", () => {
     );
 
     expect(catalog).toEqual({
-      providers: { openai: provider },
+      providers: {
+        openai: { ...provider, models: [{ ...model, input: [...model.input, "audio"] }] },
+      },
       aliases: {
         "azure-openai-responses": { provider: "openai", api: "azure-openai-responses" },
       },
