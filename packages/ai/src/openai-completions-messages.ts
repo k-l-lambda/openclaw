@@ -7,7 +7,7 @@ import type {
   ChatCompletionMessageParam,
   ChatCompletionToolMessageParam,
 } from "openai/resources/chat/completions.js";
-import { isImageWithMediaPayload } from "./media-payload.js";
+import { isAudioWithMediaPayload, isImageWithMediaPayload } from "./media-payload.js";
 import { transformProviderMessages as transformMessages } from "./provider-transcript-transform.js";
 import type { ProviderMessage } from "./provider-types.js";
 import {
@@ -285,7 +285,9 @@ export function convertMessages(
       params.push(assistantMsg);
     } else if (msg.role === "toolResult") {
       const imageContentParts: Array<
-        ChatCompletionContentPartText | { type: "image_url"; image_url: { url: string } }
+        | ChatCompletionContentPartText
+        | { type: "image_url"; image_url: { url: string } }
+        | ChatCompletionContentPartAudio
       > = [];
       let j = i;
 
@@ -321,6 +323,20 @@ export function convertMessages(
               type: "image_url",
               image_url: { url: `data:${block.mimeType};base64,${block.data}` },
             });
+          }
+        }
+        const audios = toolMsg.content.filter(isAudioWithMediaPayload);
+        if (audios.length > 0 && (model.input as readonly string[]).includes("audio")) {
+          const boundedToolName = sanitizeSurrogates(truncateUtf16Safe(toolMsg.toolName ?? "", 64));
+          const audioParts = audios
+            .map((block) => audioInputContentPart(block))
+            .filter((part): part is ChatCompletionContentPartAudio => part !== null);
+          if (audioParts.length > 0) {
+            imageContentParts.push({
+              type: "text",
+              text: `Audio from tool result #${j - i + 1}${boundedToolName ? ` (${boundedToolName})` : ""}:`,
+            });
+            imageContentParts.push(...audioParts);
           }
         }
         j += 1;

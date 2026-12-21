@@ -11,6 +11,8 @@ export type ModelAwareToolContext = {
   authProfileStoreSource?: boolean;
   /** Whether the active model accepts image content natively; this does not load arbitrary files. */
   modelHasVision?: boolean;
+  /** Whether the active model accepts audio content natively (openai-completions input_audio). */
+  modelHasAudio?: boolean;
   /** Active provider/model pair used for tool gating. */
   modelProvider?: string;
   modelId?: string;

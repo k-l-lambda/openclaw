@@ -52,6 +52,7 @@ import {
 import { resolveToolLoopDetectionConfig } from "./tool-loop-detection-config.js";
 import { createAgentsListTool } from "./tools/agents-list-tool.js";
 import { createAskUserTool } from "./tools/ask-user-tool.js";
+import { createAudioTool } from "./tools/audio-tool.js";
 import type { AnyAgentTool } from "./tools/common.js";
 import { createComputerTool } from "./tools/computer-tool.js";
 import {
@@ -244,6 +245,14 @@ export function createOpenClawTools(
         })
       : null;
   options?.recordToolPrepStage?.("openclaw-tools:image-tool");
+  const audioTool =
+    options?.modelHasAudio === true
+      ? createAudioTool({
+          modelHasAudio: true,
+          workspaceDir,
+          cwd: options?.cwd,
+        })
+      : null;
   const mediaGenerationToolOptions = {
     ...options,
     agentSessionKey: mediaGenerationAgentSessionKey,
@@ -627,6 +636,7 @@ export function createOpenClawTools(
     webSearchTool,
     webFetchTool,
     imageTool,
+    audioTool,
     pdfTool,
   ].filter((tool): tool is AnyAgentTool => tool !== null && tool !== undefined);
   options?.recordToolPrepStage?.("openclaw-tools:core-tool-list");

@@ -25,6 +25,7 @@ const UNCONDITIONALLY_REPLAY_SAFE_TOOL_NAMES = new Set([
   "skills_search",
   "skills_read",
   "view_image",
+  "listen_audio",
 ]);
 
 type NamedTool = { name?: string };

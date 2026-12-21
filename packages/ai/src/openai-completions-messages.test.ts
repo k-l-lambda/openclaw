@@ -431,6 +431,48 @@ describe("convertMessages parallel tool-result image ownership", () => {
     ]);
   });
 
+  it("emits tool-result audio as input_audio when the model advertises audio", () => {
+    const audioModel = {
+      ...model,
+      input: ["text", "image", "audio"],
+    } as ProviderModel<"openai-completions">;
+    const context: Context = {
+      messages: [
+        makeToolCallAssistant(["call_a"], ["listen_audio"]),
+        {
+          role: "toolResult",
+          toolCallId: "call_a",
+          toolName: "listen_audio",
+          content: [
+            { type: "text", text: "Loaded 1 audio file into private model context" },
+            { type: "audio", mimeType: "audio/mpeg", data: "bXAz" },
+          ],
+          isError: false,
+          timestamp: 2,
+        },
+      ],
+    };
+
+    const converted = convertMessages(
+      audioModel,
+      context,
+      resolveOpenAICompletionsCompat(audioModel),
+    );
+
+    const userMsg = converted.find((m) => m.role === "user" && Array.isArray(m.content));
+    expect(userMsg?.content).toEqual([
+      { type: "text", text: "Audio from tool result #1 (listen_audio):" },
+      { type: "input_audio", input_audio: { data: "bXAz", format: "mp3" } },
+    ]);
+
+    const textOnly = convertMessages(
+      imageModel,
+      context,
+      resolveOpenAICompletionsCompat(imageModel),
+    );
+    expect(textOnly.some((m) => m.role === "user" && Array.isArray(m.content))).toBe(false);
+  });
+
   it("bounds tool names without changing full call identifiers", () => {
     const namePrefix = "x".repeat(63);
     const longName = `${namePrefix}🙂tail`;

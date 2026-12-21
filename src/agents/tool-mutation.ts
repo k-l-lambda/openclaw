@@ -63,6 +63,7 @@ const REPLAY_SAFE_TOOL_NAMES = new Set([
   "glob",
   "grep",
   "view_image",
+  "listen_audio",
   "ls",
   "memory_get",
   "pdf",

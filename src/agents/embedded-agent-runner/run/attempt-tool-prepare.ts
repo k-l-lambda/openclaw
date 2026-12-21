@@ -204,6 +204,7 @@ export async function prepareEmbeddedAttemptToolBase(params: {
     modelBaseUrl: attempt.model.baseUrl,
     modelContextWindowTokens: attempt.contextTokenBudget ?? attempt.model.contextWindow,
     modelHasVision: attempt.model.input?.includes("image") ?? false,
+    modelHasAudio: attempt.model.input?.includes("audio") ?? false,
     workspaceDir: params.setup.effectiveWorkspace,
     cwd: params.setup.effectiveCwd,
     spawnWorkspaceDir,

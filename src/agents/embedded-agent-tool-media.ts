@@ -59,6 +59,7 @@ const TRUSTED_TOOL_RESULT_MEDIA = new Set([
   "exec",
   "gateway",
   "view_image",
+  "listen_audio",
   "image_generate",
   "memory_get",
   "memory_search",

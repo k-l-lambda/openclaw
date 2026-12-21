@@ -63,6 +63,7 @@ export function buildSystemPromptToolLines(params: SystemPromptToolListParams): 
     session_status: "Session/model/usage/time/status; model override",
     skill_workshop: "Author reusable skills",
     view_image: "",
+    listen_audio: "",
     image_generate: "Generate/edit images",
   };
 

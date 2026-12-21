@@ -11,3 +11,10 @@ export function hasMediaPayload(
 export function isImageWithMediaPayload<T>(block: T): block is T & { type: "image"; data: string } {
   return isRecord(block) && block.type === "image" && hasMediaPayload(block);
 }
+
+/** Audio metadata alone is not an attachment; provider emitters need inline bytes. */
+export function isAudioWithMediaPayload<T>(
+  block: T,
+): block is T & { type: "audio"; data: string; mimeType?: string } {
+  return isRecord(block) && block.type === "audio" && hasMediaPayload(block);
+}

@@ -41,6 +41,7 @@ const CORE_TOOL_FACTORY_DESCRIPTORS = [
   { name: "github_publish", family: "openclaw" },
   { name: "heartbeat_respond", family: "openclaw" },
   { name: "view_image", family: "openclaw" },
+  { name: "listen_audio", family: "openclaw" },
   { name: "image_generate", family: "openclaw" },
   { name: "message", family: "openclaw" },
   { name: "mobile_ui", family: "openclaw" },

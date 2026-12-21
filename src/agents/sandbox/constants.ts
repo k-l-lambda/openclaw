@@ -26,6 +26,7 @@ export const DEFAULT_TOOL_ALLOW = [
   "edit",
   "apply_patch",
   "view_image",
+  "listen_audio",
   "sessions_list",
   "sessions_history",
   "sessions_search",

@@ -320,6 +320,7 @@ export const TOOL_DISPLAY_CONFIG: ToolDisplayConfig = {
       "prompt",
       "model",
     ]),
+    listen_audio: displayTool("audioLines", "Listen Audio", ["path", "paths"]),
     image_generate: mediaGenerationTool("image", "Image Generation", [
       "prompt",
       "model",
