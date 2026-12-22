@@ -261,6 +261,27 @@ describe("pruneProcessedHistoryImages", () => {
 
     expectPrunedImageMessage(messages, "expected toolResult array content");
   });
+
+  it("prunes audio blocks from toolResult messages older than 3 completed turns", () => {
+    const audio = { type: "audio", data: "UklGRg==", mimeType: "audio/mpeg" };
+    const messages: AgentMessage[] = [
+      castAgentMessage({
+        role: "toolResult",
+        toolName: "listen_audio",
+        content: [{ type: "text", text: "Loaded 1 audio file" }, audio as never],
+      }),
+      ...oldEnoughTail(),
+    ];
+
+    const pruned = expectPrunedMessages(messages);
+    const content = expectArrayMessageContent(pruned[0], "expected toolResult array content");
+    expect(content).toHaveLength(2);
+    expect(content[0]?.text).toBe("Loaded 1 audio file");
+    expectContentBlock(content[1], {
+      type: "text",
+      text: "[audio data removed - already processed by model]",
+    });
+  });
 });
 
 describe("installHistoryImagePruneContextTransform", () => {

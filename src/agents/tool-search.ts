@@ -340,20 +340,26 @@ export function createToolSearchTools(ctx: ToolSearchToolContext): AnyAgentTool[
           });
           const { id, name, source } = callResult.tool;
           const images = callResult.result.content.filter((block) => block.type === "image");
+          const audios = callResult.result.content.filter(
+            (block) => (block as { type?: string }).type === "audio",
+          );
           const modelResult =
-            images.length > 0
+            images.length > 0 || audios.length > 0
               ? {
                   ...callResult.result,
-                  content: callResult.result.content.filter((block) => block.type !== "image"),
+                  content: callResult.result.content.filter(
+                    (block) =>
+                      block.type !== "image" && (block as { type?: string }).type !== "audio",
+                  ),
                 }
               : callResult.result;
           // Invocation results need identity, not another copy of the discovery metadata.
-          // Keep the full target result in details; forward its already-projected images as content.
+          // Keep the full target result in details; forward its already-projected media as content.
           const wrappedResult = {
             ...formatToolSearchControlResult(
               { tool: { id, name, source }, result: modelResult },
               runtime,
-              { parentToolCallId: toolCallId, images },
+              { parentToolCallId: toolCallId, images, audios },
             ),
             details: callResult,
           };

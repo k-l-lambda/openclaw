@@ -122,6 +122,35 @@ describe("Tool Search MCP failures", () => {
     expect(text).not.toContain(image.data);
   });
 
+  it("keeps deferred audio blocks model-visible beside their text", async () => {
+    const audio = {
+      type: "audio" as const,
+      data: "UklGRg==",
+      mimeType: "audio/mpeg",
+    };
+    const target: AnyAgentTool = {
+      name: "listen_audio",
+      label: "Listen Audio",
+      description: "Return an audio block",
+      parameters: Type.Object({}, { additionalProperties: false }),
+      execute: async () => ({
+        content: [{ type: "text", text: "Loaded audio" }, audio as never],
+        details: {},
+      }),
+    };
+    const callTool = createDeferredCall(target);
+
+    const result = await callTool.execute("deferred-audio", { id: target.name, args: {} });
+
+    expect(result.content).toContainEqual(audio);
+    const text = result.content
+      .filter((block) => block.type === "text")
+      .map((block) => block.text)
+      .join("\n");
+    expect(text).toContain("Loaded audio");
+    expect(text).not.toContain(audio.data);
+  });
+
   it.each([
     { innerStatus: "timeout", outerStatus: "timed_out" },
     { innerStatus: "cancelled", outerStatus: "cancelled" },

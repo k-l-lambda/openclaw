@@ -566,6 +566,7 @@ export function formatToolSearchControlResult<T>(
     terminalBatchStatus?: "waiting" | "completed" | "failed";
     compact?: boolean;
     images?: Extract<AgentToolResult<unknown>["content"][number], { type: "image" }>[];
+    audios?: Extract<AgentToolResult<unknown>["content"][number], { type: "audio" }>[];
   } = {},
 ): AgentToolResult<T> {
   const serialized = serializeToolSearchControlResult(payload, options.compact);
@@ -576,6 +577,9 @@ export function formatToolSearchControlResult<T>(
   const result = textResult(text, payload);
   if (options.images?.length) {
     result.content.push(...options.images);
+  }
+  if (options.audios?.length) {
+    result.content.push(...options.audios);
   }
   const terminal =
     options.terminalBatchStatus !== "waiting" &&

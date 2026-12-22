@@ -21,6 +21,9 @@ import { hydratePromptMediaMessages } from "./images.js";
 /** Replacement text for old image blocks that were already available to the model. */
 const PRUNED_HISTORY_IMAGE_MARKER = "[image data removed - already processed by model]";
 
+/** Replacement text for old audio blocks (prompt-attached or tool-result) already heard by the model. */
+const PRUNED_HISTORY_AUDIO_MARKER = "[audio data removed - already processed by model]";
+
 /** Replacement text for fact-owned late-media projections already processed by the model. */
 const PRUNED_HISTORY_MEDIA_REFERENCE_MARKER =
   "[media reference removed - already processed by model]";
@@ -244,6 +247,7 @@ export function pruneProcessedHistoryImages(messages: AgentMessage[]): AgentMess
     const contentLength = content.length;
     let nextContent = hasOwnedMedia || lateMediaText ? content.slice(0, contentLength) : undefined;
     let prunedImageBlock = false;
+    let prunedAudioBlock = false;
     for (let index = 0; index < contentLength; index += 1) {
       if (!(index in content)) {
         continue;
@@ -256,6 +260,9 @@ export function pruneProcessedHistoryImages(messages: AgentMessage[]): AgentMess
       } else if (block?.type === "image") {
         prunedImageBlock = true;
         nextBlock = { type: "text", text: PRUNED_HISTORY_IMAGE_MARKER };
+      } else if (block?.type === "audio") {
+        prunedAudioBlock = true;
+        nextBlock = { type: "text", text: PRUNED_HISTORY_AUDIO_MARKER };
       }
       if (nextBlock !== undefined && nextBlock !== block) {
         nextContent ??= content.slice(0, contentLength);
@@ -268,7 +275,7 @@ export function pruneProcessedHistoryImages(messages: AgentMessage[]): AgentMess
         message,
         nextContent,
         hasOwnedMedia,
-        hasOwnedMedia || prunedImageBlock,
+        hasOwnedMedia || prunedImageBlock || prunedAudioBlock,
       );
     }
   }
