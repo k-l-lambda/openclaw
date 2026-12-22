@@ -73,8 +73,8 @@ describe("convertMessages assistant text replay", () => {
           role: "user",
           content: [
             { type: "text", text: "listen" },
-            { type: "audio", mimeType: "audio/wav", data: "wavdata" },
-            { type: "audio", mimeType: "audio/mpeg", data: "mp3data" },
+            { type: "audio", mimeType: "audio/wav", data: "d2F2" },
+            { type: "audio", mimeType: "audio/mpeg", data: "bXAz" },
             { type: "audio", mimeType: "audio/flac", data: "flacdata" },
           ],
           timestamp: 1,
@@ -90,8 +90,39 @@ describe("convertMessages assistant text replay", () => {
 
     expect(converted[0]?.content).toEqual([
       { type: "text", text: "listen" },
-      { type: "input_audio", input_audio: { data: "wavdata", format: "wav" } },
-      { type: "input_audio", input_audio: { data: "mp3data", format: "mp3" } },
+      { type: "input_audio", input_audio: { data: "d2F2", format: "wav" } },
+      { type: "input_audio", input_audio: { data: "bXAz", format: "mp3" } },
+    ]);
+  });
+
+  it("drops audio blocks whose base64 data is malformed", () => {
+    const audioModel = {
+      ...model,
+      input: ["text", "image", "audio"],
+    } as ProviderModel<"openai-completions">;
+    const context: ProviderContext = {
+      messages: [
+        {
+          role: "user",
+          content: [
+            { type: "text", text: "listen" },
+            { type: "audio", mimeType: "audio/mpeg", data: "SUQzAKIAABCDEF…VVVV" },
+            { type: "audio", mimeType: "audio/mpeg", data: "bXAz" },
+          ],
+          timestamp: 1,
+        },
+      ],
+    };
+
+    const converted = convertMessages(
+      audioModel as Model<"openai-completions">,
+      context as Context,
+      resolveOpenAICompletionsCompat(audioModel as Model<"openai-completions">),
+    );
+
+    expect(converted[0]?.content).toEqual([
+      { type: "text", text: "listen" },
+      { type: "input_audio", input_audio: { data: "bXAz", format: "mp3" } },
     ]);
   });
 

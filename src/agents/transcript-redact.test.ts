@@ -1657,6 +1657,30 @@ describe("redactTranscriptMessage", () => {
     expect(JSON.stringify(result)).not.toContain("sk-abcdef1234567890xyz");
   });
 
+  it("preserves valid audio base64 payloads that contain secret-shaped substrings", () => {
+    const audioData = "SUQzAKIAABCDEFGHIJKLMNOPVVVV";
+    const msg = castAgentMessage({
+      role: "toolResult",
+      toolCallId: "call_audio",
+      toolName: "tool_call",
+      content: [
+        { type: "text", text: "my key is sk-abcdef1234567890xyz" },
+        { type: "audio", data: audioData, mimeType: "audio/mpeg" },
+      ],
+    });
+
+    const result = redactTranscriptMessage(msg, cfg());
+    const content = msgContent(result) as Array<{
+      type: string;
+      text?: string;
+      data?: string;
+      mimeType?: string;
+    }>;
+    expect(content[0]?.text).not.toContain("sk-abcdef1234567890xyz");
+    expect(content[1]?.data).toBe(audioData);
+    expect(content[1]?.mimeType).toBe("audio/mpeg");
+  });
+
   it("redacts fake image payloads that are not valid image base64", () => {
     const msg = castAgentMessage({
       role: "user",

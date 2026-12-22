@@ -18,6 +18,7 @@ import {
   readCodeModeSourceFields,
   type CodeModeSourceAppend,
 } from "./transcript-code-mode-source.js";
+import { sanitizeTranscriptAudioRecord } from "./transcript-redact-audio.js";
 import {
   sanitizeTranscriptImageDataUrlField,
   sanitizeTranscriptImageRecord,
@@ -498,7 +499,10 @@ function redactTranscriptStructuredValue(
 
   seen.add(value);
   const sanitizedImageRecord = sanitizeTranscriptImageRecord(value);
-  const source = sanitizedImageRecord ?? value;
+  const sanitizedAudioRecord = sanitizedImageRecord
+    ? undefined
+    : sanitizeTranscriptAudioRecord(value);
+  const source = sanitizedImageRecord ?? sanitizedAudioRecord ?? value;
   const currentAssistantRoute =
     location === "root" && source.role === "assistant"
       ? resolveTranscriptAssistantRoute(source, cfg)
@@ -639,7 +643,7 @@ function redactTranscriptStructuredValue(
         continue;
       }
     }
-    if (key === "data" && sanitizedImageRecord) {
+    if (key === "data" && (sanitizedImageRecord || sanitizedAudioRecord)) {
       continue;
     }
     const redacted =

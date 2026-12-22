@@ -1,3 +1,4 @@
+import { isValidBase64 } from "@openclaw/media-core/base64";
 import { truncateUtf16Safe } from "@openclaw/normalization-core/utf16-slice";
 import type {
   ChatCompletionAssistantMessageParam,
@@ -53,7 +54,10 @@ export function audioInputContentPart(block: {
     : mime.includes("mpeg") || mime.includes("mp3")
       ? "mp3"
       : null;
-  return format ? { type: "input_audio", input_audio: { data: block.data, format } } : null;
+  if (!format || !isValidBase64(block.data)) {
+    return null;
+  }
+  return { type: "input_audio", input_audio: { data: block.data, format } };
 }
 
 /** Whether replayed messages require a tools marker for proxy compatibility. */
